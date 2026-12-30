@@ -1,0 +1,11 @@
+name: fast_mvp
+description: "Layer 1 (DSP + Key + Beat This!) + Layer 2 (Discogs-EffNet ONNX)"
+stages:
+  dsp_metrics: true
+  key_tonality: true
+  rhythm_beat: true
+  structure_allin1: false
+  tagger_discogs_onnx: true
+  tagger_muq_mulan: false
+  separator_roformer: false
+  captioner_llm: false

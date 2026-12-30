@@ -1,0 +1,11 @@
+name: deep
+description: "balanced + BS-RoFormer (vocals/instrumental) + Qwen2.5-Omni-3B (slice captioning)"
+stages:
+  dsp_metrics: true
+  key_tonality: true
+  rhythm_beat: true
+  structure_allin1: true
+  tagger_discogs_onnx: true
+  tagger_muq_mulan: true
+  separator_roformer: true
+  captioner_llm: true

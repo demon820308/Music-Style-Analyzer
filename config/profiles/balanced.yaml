@@ -1,0 +1,11 @@
+name: balanced
+description: "Layer 1 (DSP + Key + Beat This! + allin1_infer) + Layer 2 (Discogs-EffNet + MuQ-MuLan)"
+stages:
+  dsp_metrics: true
+  key_tonality: true
+  rhythm_beat: true
+  structure_allin1: true
+  tagger_discogs_onnx: true
+  tagger_muq_mulan: true
+  separator_roformer: false
+  captioner_llm: false

@@ -1,0 +1,196 @@
+# 180 bilingual style terms across 7 dimensions for MuQ-MuLan zero-shot tagging.
+# Each item: zh (display), en (display/export), prompt (English descriptive cue for embedding).
+
+genre:
+  - { zh: "国风", en: "Guofeng", prompt: "Chinese traditional fusion pop music, Guofeng style with eastern pentatonic melody" }
+  - { zh: "华语流行", en: "Mandopop", prompt: "Mandopop Chinese pop song, modern Mandarin vocal pop music" }
+  - { zh: "粤语流行", en: "Cantopop", prompt: "Cantopop Hong Kong Cantonese pop ballad and melodic pop music" }
+  - { zh: "都市流行", en: "City Pop", prompt: "Japanese 1980s City Pop with lush synths, groovy bass, and nostalgic urban mood" }
+  - { zh: "日系动画歌曲", en: "Anison", prompt: "Japanese anime opening song Anison, energetic melodic J-pop rock" }
+  - { zh: "流行", en: "Pop", prompt: "catchy mainstream pop music" }
+  - { zh: "摇滚", en: "Rock", prompt: "guitar-driven rock music with live drums" }
+  - { zh: "电子", en: "Electronic", prompt: "electronic music with synthesizers and programmed beats" }
+  - { zh: "嘻哈", en: "Hip-Hop", prompt: "hip-hop music with rhythmic drums and groove" }
+  - { zh: "说唱", en: "Rap", prompt: "rap music with rhythmic spoken vocal delivery" }
+  - { zh: "爵士", en: "Jazz", prompt: "jazz music with swung rhythm, complex chords, and improvisation" }
+  - { zh: "蓝调", en: "Blues", prompt: "expressive blues music with bent notes and soulful groove" }
+  - { zh: "民谣", en: "Folk", prompt: "acoustic folk music with storytelling melody" }
+  - { zh: "节奏布鲁斯", en: "R&B", prompt: "smooth contemporary R&B with soulful vocals and warm groove" }
+  - { zh: "灵魂乐", en: "Soul", prompt: "warm classic soul music with emotional vocals and horn section" }
+  - { zh: "放克", en: "Funk", prompt: "funk music with syncopated bassline and tight groove" }
+  - { zh: "古典", en: "Classical", prompt: "western classical orchestral or chamber music" }
+  - { zh: "原声配乐", en: "Soundtrack", prompt: "cinematic film score soundtrack orchestral music" }
+  - { zh: "氛围音乐", en: "Ambient", prompt: "spacious ambient soundscape music with slow evolving textures" }
+  - { zh: "金属", en: "Metal", prompt: "heavy metal music with distorted guitars and aggressive drums" }
+  - { zh: "朋克", en: "Punk", prompt: "fast energetic punk rock music with raw guitars" }
+  - { zh: "雷鬼", en: "Reggae", prompt: "reggae music with offbeat guitar skank and deep bass" }
+  - { zh: "乡村", en: "Country", prompt: "country music with acoustic guitar and twangy vocal melody" }
+  - { zh: "拉丁", en: "Latin", prompt: "Latin music with rhythmic percussion and syncopated groove" }
+  - { zh: "非洲节奏", en: "Afrobeats", prompt: "Afrobeats dance music with lively polyrhythmic percussion" }
+  - { zh: "世界音乐", en: "World", prompt: "traditional world music with ethnic acoustic instruments" }
+  - { zh: "新世纪", en: "New Age", prompt: "serene new age relaxation music with airy pads and chimes" }
+  - { zh: "独立流行", en: "Indie Pop", prompt: "indie pop music with warm alternative aesthetics" }
+
+subgenre:
+  - { zh: "古风", en: "Ancient Chinese Style", prompt: "ancient Chinese style music with guzheng, flute, and poetic melody" }
+  - { zh: "仙侠", en: "Xianxia Soundtrack", prompt: "ethereal Chinese fantasy Xianxia soundtrack with strings and bamboo flute" }
+  - { zh: "中国风流行", en: "China-Wind Pop", prompt: "modern pop fused with traditional Chinese instruments and R&B beat" }
+  - { zh: "抒情慢歌", en: "Ballad", prompt: "slow emotional ballad with piano and expressive vocals" }
+  - { zh: "后摇", en: "Post-Rock", prompt: "instrumental post-rock with atmospheric reverb guitars and crescendo" }
+  - { zh: "独立摇滚", en: "Indie Rock", prompt: "indie rock with crisp guitars and raw band feel" }
+  - { zh: "流行摇滚", en: "Pop Rock", prompt: "upbeat pop rock with catchy chorus and crunchy guitars" }
+  - { zh: "合成器流行", en: "Synth-Pop", prompt: "synth-pop with glossy analog synthesizers and steady beat" }
+  - { zh: "梦幻流行", en: "Dream Pop", prompt: "dream pop with lush reverb, hazy guitars, and ethereal vocals" }
+  - { zh: "卧室流行", en: "Bedroom Pop", prompt: "intimate bedroom pop with soft lo-fi production" }
+  - { zh: "低保真嘻哈", en: "Lo-Fi Hip-Hop", prompt: "chill lo-fi hip-hop study beats with vinyl crackle and dusty keys" }
+  - { zh: "陷阱音乐", en: "Trap", prompt: "trap beat with booming 808 bass and rapid rolling hi-hats" }
+  - { zh: "钻头音乐", en: "Drill", prompt: "drill hip-hop with sliding 808 bass and dark syncopated hi-hats" }
+  - { zh: "未来贝斯", en: "Future Bass", prompt: "future bass electronic with lush sidechained supersaw chords" }
+  - { zh: "浩室", en: "House", prompt: "four-on-the-floor house dance music with warm groove" }
+  - { zh: "深邃浩室", en: "Deep House", prompt: "deep house electronic music with soulful chords and hypnotic bass" }
+  - { zh: "科技舞曲", en: "Techno", prompt: "driving minimal techno with repetitive hypnotic synth pulse" }
+  - { zh: "碎拍", en: "Breakbeat", prompt: "syncopated breakbeat electronic drums with energetic groove" }
+  - { zh: "鼓打贝斯", en: "Drum and Bass", prompt: "fast drum and bass with breakbeats and deep sub bass" }
+  - { zh: "回响贝斯", en: "Dubstep", prompt: "dubstep with heavy wobbly bass drops and half-time beat" }
+  - { zh: "氛围电子", en: "Ambient Electronic", prompt: "calm ambient electronic downtempo with soft pads" }
+  - { zh: "合成器浪潮", en: "Synthwave", prompt: "retro 80s synthwave with arpeggiated analog synths and gated drums" }
+  - { zh: "蒸汽波", en: "Vaporwave", prompt: "nostalgic slowed vaporwave with dreamy retro samples" }
+  - { zh: "融合爵士", en: "Jazz Fusion", prompt: "virtuosic jazz fusion blending electric instruments and complex harmony" }
+  - { zh: "新灵魂乐", en: "Neo-Soul", prompt: "laid-back neo-soul with jazzy electric piano and warm vocal groove" }
+  - { zh: "指弹民谣", en: "Acoustic Folk", prompt: "intimate fingerpicked acoustic guitar folk music" }
+  - { zh: "交响金属", en: "Symphonic Metal", prompt: "epic symphonic metal with orchestral strings and heavy guitars" }
+  - { zh: "另类摇滚", en: "Alternative Rock", prompt: "90s style alternative rock with dynamic loud-quiet contrast" }
+  - { zh: "情绪摇滚", en: "Emo", prompt: "emotional emo rock with soaring passionate melodies" }
+  - { zh: "轻音乐", en: "Easy Listening", prompt: "gentle relaxing easy listening instrumental background music" }
+
+mood:
+  - { zh: "温暖", en: "Warm", prompt: "warm cozy comforting musical mood" }
+  - { zh: "治愈", en: "Healing", prompt: "healing peaceful soothing mood" }
+  - { zh: "抒情", en: "Lyrical", prompt: "lyrical heartfelt expressive mood" }
+  - { zh: "忧郁", en: "Melancholic", prompt: "melancholic bittersweet wistful mood" }
+  - { zh: "伤感", en: "Sad", prompt: "sad heartbreaking sorrowful emotional mood" }
+  - { zh: "怀旧", en: "Nostalgic", prompt: "nostalgic reflective reminiscent mood" }
+  - { zh: "梦幻", en: "Dreamy", prompt: "dreamy hazy floating surreal mood" }
+  - { zh: "空灵", en: "Ethereal", prompt: "ethereal airy heavenly atmospheric mood" }
+  - { zh: "静谧", en: "Calm", prompt: "calm quiet serene tranquil mood" }
+  - { zh: "惬意", en: "Chill", prompt: "chill relaxed easygoing laid-back mood" }
+  - { zh: "浪漫", en: "Romantic", prompt: "romantic tender affectionate mood" }
+  - { zh: "温柔", en: "Gentle", prompt: "gentle soft delicate mood" }
+  - { zh: "明亮", en: "Bright", prompt: "bright sunny radiant optimistic mood" }
+  - { zh: "阳光", en: "Uplifting", prompt: "uplifting hopeful inspiring mood" }
+  - { zh: "欢快", en: "Cheerful", prompt: "cheerful happy playful upbeat mood" }
+  - { zh: "活力", en: "Energetic", prompt: "energetic vibrant lively driving mood" }
+  - { zh: "热血", en: "Passionate", prompt: "passionate fiery intense heroic mood" }
+  - { zh: "激昂", en: "Anthemic", prompt: "anthemic soaring grand triumphant mood" }
+  - { zh: "震撼", en: "Dramatic", prompt: "dramatic powerful intense cinematic mood" }
+  - { zh: "史诗", en: "Epic", prompt: "epic monumental majestic sweeping mood" }
+  - { zh: "紧张", en: "Tense", prompt: "tense suspenseful anxious urgent mood" }
+  - { zh: "悬疑", en: "Mysterious", prompt: "mysterious enigmatic shadowy intriguing mood" }
+  - { zh: "黑暗", en: "Dark", prompt: "dark brooding ominous heavy mood" }
+  - { zh: "冷峻", en: "Cold", prompt: "cold stark austere metallic mood" }
+  - { zh: "孤独", en: "Lonely", prompt: "lonely solitary sparse introspective mood" }
+  - { zh: "克制", en: "Restrained", prompt: "restrained understated subtle minimal mood" }
+  - { zh: "松弛", en: "Groovy", prompt: "groovy smooth effortless swinging mood" }
+  - { zh: "深沉", en: "Deep", prompt: "deep contemplative resonant emotional mood" }
+
+instrument:
+  - { zh: "古筝", en: "Guzheng", prompt: "plucked Chinese guzheng zither melody" }
+  - { zh: "二胡", en: "Erhu", prompt: "expressive bowed Chinese erhu string instrument" }
+  - { zh: "琵琶", en: "Pipa", prompt: "plucked Chinese pipa lute articulation" }
+  - { zh: "竹笛", en: "Dizi Bamboo Flute", prompt: "Chinese dizi bamboo flute solo melody" }
+  - { zh: "箫", en: "Xiao Flute", prompt: "breathy mellow Chinese xiao vertical flute" }
+  - { zh: "扬琴", en: "Yangqin", prompt: "hammered Chinese yangqin dulcimer" }
+  - { zh: "中国鼓", en: "Chinese Drums", prompt: "powerful traditional Chinese taiko war drums" }
+  - { zh: "编钟", en: "Bianzhong Chimes", prompt: "ancient Chinese bronze bell chimes" }
+  - { zh: "原声钢琴", en: "Acoustic Piano", prompt: "acoustic grand or upright piano" }
+  - { zh: "电钢琴", en: "Electric Piano", prompt: "warm Rhodes or Wurlitzer electric piano" }
+  - { zh: "木吉他", en: "Acoustic Guitar", prompt: "strummed or fingerpicked acoustic guitar" }
+  - { zh: "电吉他", en: "Electric Guitar", prompt: "electric guitar lead or rhythm" }
+  - { zh: "清音电吉他", en: "Clean Electric Guitar", prompt: "clean shimmering electric guitar arpeggios" }
+  - { zh: "失真电吉他", en: "Distorted Guitar", prompt: "heavy overdriven distorted electric guitar riffs" }
+  - { zh: "电贝斯", en: "Bass Guitar", prompt: "electric bass guitar low-end groove" }
+  - { zh: "合成贝斯", en: "Synth Bass", prompt: "punchy deep synthesizer bassline" }
+  - { zh: "架子鼓", en: "Acoustic Drums", prompt: "live acoustic drum kit with snare and cymbals" }
+  - { zh: "电子鼓机", en: "Drum Machine", prompt: "programmed electronic drum machine beat" }
+  - { zh: "弦乐群", en: "Strings", prompt: "lush orchestral string ensemble section" }
+  - { zh: "大提琴", en: "Cello", prompt: "warm deep resonant cello solo or section" }
+  - { zh: "小提琴", en: "Violin", prompt: "expressive lyrical violin melody" }
+  - { zh: "铜管乐器", en: "Brass", prompt: "bold brass section trumpets and trombones" }
+  - { zh: "萨克斯", en: "Saxophone", prompt: "smooth soulful saxophone solo" }
+  - { zh: "长笛", en: "Flute", prompt: "light airy concert flute melody" }
+  - { zh: "合成器铺底", en: "Synth Pad", prompt: "warm sustained atmospheric synthesizer pad" }
+  - { zh: "主奏合成器", en: "Synth Lead", prompt: "bright prominent synthesizer lead melody" }
+  - { zh: "琶音合成器", en: "Arpeggiator", prompt: "rhythmic pulsing synthesizer arpeggio" }
+  - { zh: "竖琴", en: "Harp", prompt: "delicate shimmering harp glissando and arpeggios" }
+  - { zh: "马林巴", en: "Marimba", prompt: "wooden melodic marimba percussion" }
+  - { zh: "八音盒", en: "Music Box", prompt: "delicate tinkling music box melody" }
+  - { zh: "手风琴", en: "Accordion", prompt: "expressive acoustic accordion chords" }
+  - { zh: "尤克里里", en: "Ukulele", prompt: "bright playful strummed ukulele" }
+  - { zh: "打击乐", en: "Percussion", prompt: "organic shakers, congas, tambourine and percussion" }
+  - { zh: "管弦乐", en: "Orchestra", prompt: "full cinematic symphony orchestra" }
+
+vocal:
+  - { zh: "纯器乐无人声", en: "Instrumental", prompt: "purely instrumental music with no vocals and no singing" }
+  - { zh: "清澈女声", en: "Clear Female Vocal", prompt: "clear crystalline female lead vocal" }
+  - { zh: "温柔女声", en: "Soft Female Vocal", prompt: "soft tender gentle female singing voice" }
+  - { zh: "空灵女声", en: "Ethereal Female Vocal", prompt: "ethereal airy floating female vocal" }
+  - { zh: "沙哑女声", en: "Raspy Female Vocal", prompt: "raspy husky emotional female singing voice" }
+  - { zh: "爆发力女声", en: "Powerful Female Vocal", prompt: "powerful soaring belting female lead vocal" }
+  - { zh: "清亮男声", en: "Bright Male Vocal", prompt: "clear bright youthful male lead vocal" }
+  - { zh: "低沉男声", en: "Deep Male Vocal", prompt: "deep warm resonant baritone male vocal" }
+  - { zh: "温柔男声", en: "Soft Male Vocal", prompt: "soft gentle intimate male singing voice" }
+  - { zh: "沙哑男声", en: "Raspy Male Vocal", prompt: "raspy gritty soulful male vocal" }
+  - { zh: "假声", en: "Falsetto", prompt: "delicate high falsetto vocal singing" }
+  - { zh: "气声", en: "Breathy Vocal", prompt: "breathy intimate close-mic singing style" }
+  - { zh: "戏腔", en: "Chinese Opera Vocal", prompt: "traditional Chinese opera falsetto xiqu singing style" }
+  - { zh: "民族唱法", en: "Ethnic Folk Vocal", prompt: "traditional ethnic folk vocal timbre" }
+  - { zh: "美声", en: "Operatic Vocal", prompt: "classical operatic vibrato singing voice" }
+  - { zh: "合唱团", en: "Choir", prompt: "grand layered choir ensemble vocals" }
+  - { zh: "和声伴唱", en: "Backing Harmonies", prompt: "rich lush layered vocal harmonies" }
+  - { zh: "说唱人声", en: "Rap Vocal", prompt: "rhythmic rap vocal flow delivery" }
+  - { zh: "男女对唱", en: "Duet Vocal", prompt: "male and female vocal duet singing together" }
+  - { zh: "电音修音", en: "Auto-Tuned Vocal", prompt: "stylized heavily pitch-corrected auto-tuned vocal" }
+  - { zh: "耳语吟唱", en: "Whispered Vocal", prompt: "soft whispered intimate spoken-sung vocal" }
+  - { zh: "无词吟唱", en: "Wordless Vocalizing", prompt: "wordless melodic vocalizing humming and oohs" }
+
+production:
+  - { zh: "宽广立体声", en: "Wide Stereo", prompt: "wide spacious panoramic stereo mix" }
+  - { zh: "模拟暖感", en: "Analog Warmth", prompt: "warm analog tube and console production" }
+  - { zh: "磁带饱和", en: "Tape Saturation", prompt: "vintage magnetic tape saturation warmth" }
+  - { zh: "黑胶底噪", en: "Vinyl Crackle", prompt: "subtle dusty vinyl crackle and nostalgia texture" }
+  - { zh: "清透混音", en: "Crisp Clean Mix", prompt: "clean transparent crisp modern studio mix" }
+  - { zh: "极简留白", en: "Minimal Sparse", prompt: "minimalist sparse arrangement with open space" }
+  - { zh: "宏大混响", en: "Lush Reverb", prompt: "vast lush hall reverb atmospheric depth" }
+  - { zh: "紧致干燥", en: "Tight Dry Mix", prompt: "tight punchy dry close-miked studio sound" }
+  - { zh: "层次丰满", en: "Dense Layered", prompt: "rich densely layered full production arrangement" }
+  - { zh: "强侧链抽吸", en: "Sidechain Pumping", prompt: "heavy rhythmic sidechain compression pumping feel" }
+  - { zh: "重低音轰鸣", en: "Heavy Sub Bass", prompt: "massive deep punchy sub-bass low-end" }
+  - { zh: "高频通透", en: "Airy High End", prompt: "sparkling airy open high-frequency sheen" }
+  - { zh: "电影感混音", en: "Cinematic Mix", prompt: "dramatic wide cinematic film-grade production" }
+  - { zh: "现场录音感", en: "Live Room Feel", prompt: "organic live room band recording ambience" }
+  - { zh: "低保真质感", en: "Lo-Fi Texture", prompt: "raw lo-fi degraded bedroom recording texture" }
+  - { zh: "高动态范围", en: "High Dynamic Range", prompt: "expressive wide dynamic range between soft and loud" }
+  - { zh: "高响度贴耳", en: "Loud Punchy Master", prompt: "loud compressed upfront radio-ready master" }
+  - { zh: "复古采样", en: "Vintage Sampled", prompt: "chopped dusty vintage record sampling feel" }
+  - { zh: "电子切片剪辑", en: "Glitch Edited", prompt: "intricate stutter glitch electronic editing" }
+  - { zh: "平滑衔接", en: "Smooth Flowing", prompt: "seamless smooth flowing musical transitions" }
+  - { zh: "精准量化", en: "Quantized Tight", prompt: "razor-sharp quantized electronic rhythmic precision" }
+  - { zh: "自然摇摆律动", en: "Human Swing Groove", prompt: "organic unquantized human swing groove feel" }
+
+era:
+  - { zh: "1960年代", en: "1960s", prompt: "1960s vintage classic recording style" }
+  - { zh: "1970年代", en: "1970s", prompt: "1970s warm retro analog sound" }
+  - { zh: "1980年代", en: "1980s", prompt: "1980s retro synth and gated reverb era" }
+  - { zh: "1990年代", en: "1990s", prompt: "1990s nostalgic golden era sound" }
+  - { zh: "2000年代", en: "2000s", prompt: "2000s Y2K pop and R&B era production" }
+  - { zh: "2010年代", en: "2010s", prompt: "2010s modern polished streaming era sound" }
+  - { zh: "2020年代", en: "2020s", prompt: "2020s contemporary cutting-edge production" }
+  - { zh: "现代当代", en: "Modern Contemporary", prompt: "modern contemporary studio aesthetic" }
+  - { zh: "复古怀旧", en: "Retro Vintage", prompt: "retro nostalgic throwback aesthetic" }
+  - { zh: "古典时期", en: "Classical Era", prompt: "18th century classical period music aesthetic" }
+  - { zh: "浪漫主义时期", en: "Romantic Era", prompt: "19th century romantic orchestral aesthetic" }
+  - { zh: "巴洛克时期", en: "Baroque Era", prompt: "baroque harpsichord and counterpoint era" }
+  - { zh: "黄金年代", en: "Golden Era", prompt: "timeless classic golden era recording" }
+  - { zh: "千禧风格", en: "Y2K", prompt: "glossy futuristic Y2K millennial pop aesthetic" }
+  - { zh: "未来科幻", en: "Futuristic", prompt: "futuristic sci-fi forward-thinking sonic aesthetic" }
+  - { zh: "新复古", en: "Neo-Retro", prompt: "modern neo-retro blend of vintage and new" }

@@ -1,0 +1,79 @@
+# ACE-Music prompt mapping & conflict-resolution rules (used by exporters/ace_music_prompt.py).
+
+# When any of these MuQ-MuLan bilingual genre/subgenre terms matches above override_min_score,
+# suppress generic Western "Pop" from Discogs-EffNet.
+priority_override_terms:
+  override_min_score: 0.22
+  generic_terms_to_suppress: ["pop", "流行"]
+  high_priority_en:
+    - "Guofeng"
+    - "Mandopop"
+    - "Cantopop"
+    - "City Pop"
+    - "Anison"
+    - "Ancient Chinese Style"
+    - "China-Wind Pop"
+    - "Xianxia Soundtrack"
+
+# Mutual-exclusion negative hints triggered when any keyword matches style tags (case-insensitive).
+negative_rules:
+  - keywords: ["ballad", "ambient", "acoustic", "folk", "classical", "guofeng", "healing", "warm", "gentle", "calm", "抒情", "治愈", "温柔", "古风"]
+    exclude: ["heavy distortion", "aggressive screaming"]
+  - keywords: ["metal", "hard rock", "punk", "金属", "朋克"]
+    exclude: ["gentle lullaby", "soft elevator music"]
+  - keywords: ["lo-fi", "lofi", "低保真"]
+    exclude: ["ultra-polished EDM drop", "harsh digital clipping"]
+  - keywords: ["classical", "orchestra", "古典", "管弦乐"]
+    exclude: ["auto-tuned vocals", "heavy trap 808"]
+
+# Discogs filtering rules (avoid low-confidence or non-musical tags polluting prompts).
+discogs_min_score: 0.08
+discogs_ignore_fragments:
+  - "novelty"
+  - "parody"
+  - "comedy"
+  - "spoken word"
+  - "field recording"
+  - "interview"
+  - "speech"
+
+# Discogs English fragment -> Chinese display translation fallback (matched exact first, then longest key).
+discogs_zh_fallback:
+  "pop ballad": "流行抒情"
+  "pop rock": "流行摇滚"
+  "alternative rock": "另类摇滚"
+  "indie pop": "独立流行"
+  "indie rock": "独立摇滚"
+  "dream pop": "梦幻流行"
+  "electro pop": "电子流行"
+  "electropop": "电子流行"
+  "synth-pop": "合成器流行"
+  "city pop": "都市流行"
+  "mandopop": "华语流行"
+  "cantopop": "粤语流行"
+  "j-pop": "日流"
+  "k-pop": "韩流"
+  "downtempo": "缓拍电子"
+  "bubblegum": "泡泡糖流行"
+  "pop": "流行"
+  "ballad": "抒情慢歌"
+  "rock": "摇滚"
+  "electronic": "电子"
+  "hip hop": "嘻哈"
+  "jazz": "爵士"
+  "classical": "古典"
+  "folk": "民谣"
+  "r&b": "节奏布鲁斯"
+  "ambient": "氛围音乐"
+  "acoustic": "原声"
+  "indie": "独立音乐"
+  "metal": "金属"
+  "synth-pop": "合成器流行"
+  "city pop": "都市流行"
+  "soundtrack": "原声配乐"
+  "blues": "布鲁斯"
+  "funk": "放克"
+  "soul": "灵魂乐"
+  "house": "浩室"
+  "techno": "科技舞曲"
+  "lo-fi": "低保真"

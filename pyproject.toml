@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "music-style-analyzer"
+version = "0.1.0"
+description = "Local-first music style analyzer with deterministic DSP, ONNX taggers, and ACE-Music prompt export"
+requires-python = ">=3.11,<3.12"
+dependencies = []
+
+[project.optional-dependencies]
+core = [
+  "numpy>=1.26.4,<2.0",
+  "scipy>=1.11,<1.15",
+  "librosa>=0.10.2,<0.11",
+  "soundfile>=0.12.1",
+  "soxr>=0.3.7",
+  "pyloudnorm>=0.1.1",
+  "fastapi>=0.115,<0.120",
+  "python-multipart>=0.0.9",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.7,<3.0",
+  "pyyaml>=6.0.1",
+  "httpx>=0.27",
+  "huggingface-hub>=0.24",
+  "modelscope>=1.18",
+]
+onnx-win = [
+  "onnxruntime-gpu>=1.18,<1.21",
+]
+onnx-mac = [
+  "onnxruntime>=1.18,<1.21",
+]
+mir-deep = [
+  "beat-this",
+  "all-in-one-infer",
+]
+semantic = [
+  "muq",
+  "transformers>=4.52,<4.54",
+  "torchaudio",
+]
+stems = [
+  "python-audio-separator[gpu]>=0.20; sys_platform == 'win32' or sys_platform == 'linux'",
+  "python-audio-separator[cpu]>=0.20; sys_platform == 'darwin'",
+]
+llm-win = [
+  "bitsandbytes>=0.43",
+  "accelerate>=0.34",
+]
+llm-mac = [
+  "mlx>=0.19",
+  "mlx-audio",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
