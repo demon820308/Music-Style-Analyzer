@@ -71,7 +71,8 @@ class StructureAllin1Analyzer:
         # Pass a temporary WAV when needed so allin1_infer gets a clean readable file path.
         tmp_path: Path | None = None
         target_path = bundle.path
-        if target_path is None or not target_path.is_file():
+        # allin1_infer only decodes wav/flac via soundfile; other formats fail on torchaudio>=2.11 without torchcodec.
+        if target_path is None or not target_path.is_file() or target_path.suffix.lower() not in {".wav", ".flac"}:
             fd_dir = Path(tempfile.mkdtemp(prefix="msa_struct_"))
             tmp_path = fd_dir / "input.wav"
             sf.write(str(tmp_path), bundle.waveform, bundle.sample_rate, subtype="FLOAT")
