@@ -59,10 +59,10 @@ flowchart TB
 | :--- | :--- | :--- |
 | `fast_mvp` | `dsp_metrics`、`key_tonality`、`rhythm_beat`、`tagger_discogs_onnx` | 极速出结果，仅需响度/调性/BPM 与基础流派/人声检测 |
 | `balanced`（默认） | `fast_mvp` + `structure_allin1` + `tagger_muq_mulan` | 日常推荐，完整段落时间轴 + 7 维度中英双语风格标签 |
-| `deep` | `balanced` + `separator_roformer`（BS-RoFormer）+ `captioner_llm`（Qwen2.5-Omni-3B） | 深度分析，人声/伴奏分轨 + 关键段落自然语言编曲描述 |
+| `Qwen2.5-Omni-3B` | `balanced` + `separator_roformer`（BS-RoFormer）+ `captioner_llm`（Qwen2.5-Omni-3B） | 深度分析，人声/伴奏分轨 + 关键段落自然语言编曲描述 |
 | `Qwen2.5-Omni-7B` | `balanced` + `separator_roformer` + `captioner_llm`（Qwen2.5-Omni-7B 4-bit NF4） | 高精度描述，需更高显存或本机 4-bit 量化权重 |
 
-> 提示：`deep` 与 `Qwen2.5-Omni-7B` 档位依赖本地权重路径，使用前请在 [`config/runtime.yaml`](config/runtime.yaml) 或对应 profile YAML 中按本机环境修改 `models.*` 路径。
+> 提示：`Qwen2.5-Omni-3B` 与 `Qwen2.5-Omni-7B` 档位依赖本地权重路径，使用前请在 [`config/runtime.yaml`](config/runtime.yaml) 或对应 profile YAML 中按本机环境修改 `models.*` 路径。
 
 ---
 
@@ -166,7 +166,7 @@ cargo tauri dev
 Music-Style-Analyzer/
 ├── config/
 │   ├── runtime.yaml                 # 全局运行参数与模型配置
-│   └── profiles/                    # fast_mvp / balanced / deep / Qwen2.5-Omni-7B
+│   └── profiles/                    # fast_mvp / balanced / Qwen2.5-Omni-3B / Qwen2.5-Omni-7B
 ├── scripts/
 │   └── detect-network.ps1           # 网络与国内双镜像探测脚本
 ├── src/msa/

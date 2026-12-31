@@ -12,16 +12,32 @@ from msa.api.schemas import (
     TagsInfo,
     TrackInfo,
 )
-from msa.core.config import load_profile_config, load_runtime_config
+import pytest
+
+from msa.core.config import list_available_profiles, load_profile_config, load_runtime_config
 from msa.exporters.ace_music_prompt import build_ace_music_prompt
 from msa.exporters.json_export import load_report, save_report
 
 
-def test_deep_profile_and_config_defaults() -> None:
+def test_qwen_omni_profiles_and_config_defaults() -> None:
     cfg = load_runtime_config()
-    prof = load_profile_config("deep")
-    assert prof.stages["separator_roformer"] is True
-    assert prof.stages["captioner_llm"] is True
+    profiles = list_available_profiles()
+    assert "deep" not in profiles
+    assert "Qwen2.5-Omni-3B" in profiles
+    assert "Qwen2.5-Omni-7B" in profiles
+    with pytest.raises(FileNotFoundError):
+        load_profile_config("deep")
+
+    prof_3b = load_profile_config("Qwen2.5-Omni-3B")
+    assert prof_3b.stages["separator_roformer"] is True
+    assert prof_3b.stages["captioner_llm"] is True
+    assert prof_3b.models["qwen2_5_omni_cuda"] == "Qwen/Qwen2.5-Omni-3B"
+
+    prof_7b = load_profile_config("Qwen2.5-Omni-7B")
+    assert prof_7b.stages["separator_roformer"] is True
+    assert prof_7b.stages["captioner_llm"] is True
+    assert prof_7b.models["qwen2_5_omni_cuda"] == "Qwen/Qwen2.5-Omni-7B"
+
     assert "qwen2_5_omni_3b" in cfg.models.qwen2_5_omni_cuda.lower() or "qwen2.5-omni-3b" in cfg.models.qwen2_5_omni_cuda.lower()
     assert cfg.models.roformer_model_name.endswith(".ckpt")
 
@@ -173,7 +189,7 @@ def test_prompt_dedupes_regions_ballads_and_includes_llm_caption() -> None:
 
 def test_report_cache_is_scoped_by_profile(tmp_path) -> None:
     sha = "a" * 64
-    for prof in ("fast_mvp", "deep"):
+    for prof in ("fast_mvp", "Qwen2.5-Omni-3B", "Qwen2.5-Omni-7B"):
         report = AnalysisReport(
             track=TrackInfo(sha256=sha, filename="t.flac", duration_sec=10.0, sample_rate_hz=44100, channels=2, codec="flac"),
             runtime_meta=RuntimeMeta(profile=prof, device="cpu", elapsed_sec=1.0),
@@ -181,9 +197,11 @@ def test_report_cache_is_scoped_by_profile(tmp_path) -> None:
         save_report(tmp_path, report)
 
     r_fast = load_report(tmp_path, sha, profile="fast_mvp")
-    r_deep = load_report(tmp_path, sha, profile="deep")
+    r_3b = load_report(tmp_path, sha, profile="Qwen2.5-Omni-3B")
+    r_7b = load_report(tmp_path, sha, profile="Qwen2.5-Omni-7B")
     assert r_fast is not None and r_fast.runtime_meta.profile == "fast_mvp"
-    assert r_deep is not None and r_deep.runtime_meta.profile == "deep"
+    assert r_3b is not None and r_3b.runtime_meta.profile == "Qwen2.5-Omni-3B"
+    assert r_7b is not None and r_7b.runtime_meta.profile == "Qwen2.5-Omni-7B"
     assert load_report(tmp_path, sha, profile="balanced") is None
 
 
@@ -216,7 +234,7 @@ def test_stage_runner_rerun_captioner_preserves_other_stages(tmp_path) -> None:
             pass
 
     cfg = load_runtime_config()
-    prof = load_profile_config("deep")
+    prof = load_profile_config("Qwen2.5-Omni-3B")
     existing = AnalysisReport(
         track=TrackInfo(sha256="b" * 64, filename="t.flac", duration_sec=10.0, sample_rate_hz=16000, channels=1, codec="flac"),
         rhythm_and_key=RhythmAndKey(bpm=92.0, key="C major"),
@@ -227,7 +245,7 @@ def test_stage_runner_rerun_captioner_preserves_other_stages(tmp_path) -> None:
                 vocal=[BilingualTag(zh="男声", en="Male Vocal", score=0.4)],
             ),
         ),
-        runtime_meta=RuntimeMeta(profile="deep", device="cpu", elapsed_sec=120.0, model_versions={"dsp_metrics": "v1"}),
+        runtime_meta=RuntimeMeta(profile="Qwen2.5-Omni-3B", device="cpu", elapsed_sec=120.0, model_versions={"dsp_metrics": "v1"}),
     )
     bundle = AudioBundle(
         path=tmp_path / "t.flac",

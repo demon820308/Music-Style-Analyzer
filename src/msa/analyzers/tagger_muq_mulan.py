@@ -13,10 +13,10 @@ import yaml
 
 from msa.analyzers.base import AnalysisContext, AnalyzerResult
 from msa.core.audio_io import AudioBundle
-from msa.core.config import PROJECT_ROOT
+from msa.core.platform_paths import resolve_resources_root
 from msa.models.mirror_manager import ensure_hf_or_ms_repo, hf_official_endpoint
 
-DEFAULT_TAXONOMY_PATH = PROJECT_ROOT / "taxonomies" / "bilingual_styles.yaml"
+DEFAULT_TAXONOMY_PATH = resolve_resources_root() / "taxonomies" / "bilingual_styles.yaml"
 DIMENSIONS = ("genre", "subgenre", "mood", "instrument", "vocal", "production", "era")
 MUQ_SAMPLE_RATE = 24000
 

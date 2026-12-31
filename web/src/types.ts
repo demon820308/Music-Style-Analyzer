@@ -151,10 +151,13 @@ export interface BackendStatus {
   api_base: string;
   message: string;
   error: string | null;
+  needs_bootstrap?: boolean;
+  bootstrapping?: boolean;
 }
 
 export interface AnalyzeProgressEvent {
-  type: "status" | "progress" | "download" | "report" | "error";
+  type: "job" | "status" | "progress" | "download" | "report" | "cancelled" | "error";
+  job_id?: string;
   stage?: string;
   status?: "running" | "done" | "error";
   index?: number;
@@ -170,4 +173,101 @@ export interface AnalyzeProgressEvent {
   error?: string;
   cached?: boolean;
   report?: AnalysisReport;
+}
+
+export interface ReportSummary {
+  sha256: string;
+  profile: string;
+  filename: string;
+  duration_sec: number | null;
+  bpm: number | null;
+  key: string | null;
+  updated_at: string;
+  has_errors: boolean;
+  style_tags_zh: string;
+  style_tags_en: string;
+}
+
+export interface ReportListResponse {
+  items: ReportSummary[];
+}
+
+export type MirrorSource = "modelscope" | "huggingface";
+
+export interface SettingsOverrides {
+  data_dir: string | null;
+  mirror_order: MirrorSource[] | null;
+  default_profile: string | null;
+  ffmpeg_path: string | null;
+  roformer_model_dir: string | null;
+  qwen_model_path: string | null;
+  http_proxy: string | null;
+  https_proxy: string | null;
+}
+
+export interface SettingsEffective {
+  data_dir: string;
+  ffmpeg_path: string | null;
+  ffprobe_path: string | null;
+  mirror_order: MirrorSource[];
+  default_profile: string;
+  roformer_model_dir: string;
+  qwen_model_path: string;
+  http_proxy: string | null;
+  https_proxy: string | null;
+}
+
+export interface SettingsResponse {
+  schema_version: number;
+  config_file: string;
+  logs_dir: string;
+  available_profiles: string[];
+  defaults: {
+    data_dir: string;
+    mirror_order: MirrorSource[];
+    default_profile: string;
+  };
+  overrides: SettingsOverrides;
+  effective: SettingsEffective;
+}
+
+export type SettingsPatchPayload = Partial<SettingsOverrides>;
+
+export interface ModelInventoryItem {
+  id: string;
+  label: string;
+  installed: boolean;
+  path: string;
+  size_mb: number;
+  profiles: string[];
+  vram_hint_gb: number;
+  source: string;
+  downloadable?: boolean;
+  deletable?: boolean;
+}
+
+export interface ModelInventoryResponse {
+  models_dir: string;
+  total_size_mb: number;
+  items: ModelInventoryItem[];
+}
+
+export interface ModelDownloadEvent {
+  type: "job" | "status" | "download" | "done" | "cancelled" | "error";
+  job_id?: string;
+  model_id?: string;
+  message?: string;
+  filename?: string;
+  downloaded_mb?: number;
+  total_mb?: number;
+  percent?: number;
+  speed_mbps?: number;
+  inventory?: ModelInventoryResponse;
+}
+
+export interface ModelDeleteResponse {
+  model_id: string;
+  deleted: boolean;
+  freed_mb: number;
+  inventory: ModelInventoryResponse;
 }

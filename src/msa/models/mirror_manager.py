@@ -15,6 +15,16 @@ import httpx
 from msa.core.config import MirrorConfig
 
 _download_callback: Callable[[dict[str, Any]], None] | None = None
+_cancel_event: threading.Event | None = None
+
+
+class ModelDownloadCancelledError(RuntimeError):
+    """Raised when a model download is cancelled cooperatively."""
+
+
+def _check_download_cancelled() -> None:
+    if _cancel_event is not None and _cancel_event.is_set():
+        raise ModelDownloadCancelledError("模型下载已取消")
 
 
 class _ProgressTqdm:
@@ -54,6 +64,7 @@ class _ProgressTqdm:
         self.close()
 
     def update(self, n: int | float = 1) -> None:
+        _check_download_cancelled()
         self.n += float(n or 0)
         self._emit(force=False)
 
@@ -103,14 +114,20 @@ class _ProgressTqdm:
 
 
 @contextlib.contextmanager
-def download_progress_scope(callback: Callable[[dict[str, Any]], None] | None) -> Iterator[None]:
-    """Capture huggingface_hub byte-level download progress without writing to stdout/stderr."""
-    global _download_callback
+def download_progress_scope(
+    callback: Callable[[dict[str, Any]], None] | None,
+    *,
+    cancel_event: threading.Event | None = None,
+) -> Iterator[None]:
+    """Capture huggingface_hub/HTTP download progress and cancellation cooperatively."""
+    global _download_callback, _cancel_event
     prev_cb = _download_callback
+    prev_cancel = _cancel_event
     _download_callback = callback
+    _cancel_event = cancel_event
     orig_fd_tqdm = None
     fd_mod = None
-    if callback is not None:
+    if callback is not None or cancel_event is not None:
         try:
             from huggingface_hub import file_download as fd_mod  # type: ignore[no-redef]
 
@@ -122,6 +139,7 @@ def download_progress_scope(callback: Callable[[dict[str, Any]], None] | None) -
         yield
     finally:
         _download_callback = prev_cb
+        _cancel_event = prev_cancel
         if fd_mod is not None and orig_fd_tqdm is not None:
             fd_mod.tqdm = orig_fd_tqdm
 
@@ -152,15 +170,46 @@ def _download_http(url: str, dest: Path, *, timeout_sec: int, max_retries: int) 
     tmp_path = dest.with_suffix(dest.suffix + ".part")
     last_err: Exception | None = None
     for attempt in range(1, max(1, max_retries) + 1):
+        _check_download_cancelled()
         try:
+            start = time.monotonic()
+            last_emit = 0.0
+            downloaded = 0
             with httpx.stream("GET", url, timeout=timeout_sec, follow_redirects=True) as resp:
                 resp.raise_for_status()
+                content_len = resp.headers.get("content-length")
+                total_bytes = int(content_len) if content_len and content_len.isdigit() else 0
                 with tmp_path.open("wb") as f:
                     for chunk in resp.iter_bytes(chunk_size=1024 * 256):
+                        _check_download_cancelled()
                         if chunk:
                             f.write(chunk)
+                            downloaded += len(chunk)
+                            if _download_callback is not None:
+                                now = time.monotonic()
+                                if (now - last_emit) >= 0.25 or (total_bytes > 0 and downloaded >= total_bytes):
+                                    last_emit = now
+                                    elapsed = max(now - start, 1e-3)
+                                    pct = max(0, min(100, round(downloaded / total_bytes * 100))) if total_bytes > 0 else 0
+                                    try:
+                                        _download_callback(
+                                            {
+                                                "type": "download",
+                                                "filename": dest.name,
+                                                "downloaded_mb": round(downloaded / (1024 * 1024), 1),
+                                                "total_mb": round(total_bytes / (1024 * 1024), 1),
+                                                "percent": pct,
+                                                "speed_mbps": round((downloaded / (1024 * 1024)) / elapsed, 2),
+                                            }
+                                        )
+                                    except Exception:
+                                        pass
             os.replace(tmp_path, dest)
             return
+        except ModelDownloadCancelledError:
+            if tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
+            raise
         except Exception as exc:
             last_err = exc
             if tmp_path.exists():
@@ -297,8 +346,11 @@ def ensure_hf_or_ms_repo(
     local_dir.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
     for source in cfg.order:
+        _check_download_cancelled()
         try:
             return _resolve_repo_from_source(source, repo_id, local_dir, cfg.timeout_sec)
+        except ModelDownloadCancelledError:
+            raise
         except Exception as exc:
             errors.append(f"{source}: {exc}")
     raise RuntimeError(f"Failed to download repo {repo_id}: " + " | ".join(errors))

@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "com.musicstyleanalyzer.app",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm --prefix web run dev",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "npm --prefix web run build",
     "frontendDist": "../web/dist"
   },
   "app": {
@@ -24,7 +24,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* http://localhost:*"
     }
   },
   "bundle": {
@@ -32,6 +32,21 @@
     "targets": "all",
     "category": "Music",
     "shortDescription": "Local AI music style analyzer and ACE-Music prompt extractor",
+    "resources": {
+      "../config": "config",
+      "../taxonomies": "taxonomies",
+      "../src/msa": "src/msa",
+      "../pyproject.toml": "pyproject.toml",
+      "../scripts/bootstrap_runtime.py": "scripts/bootstrap_runtime.py"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

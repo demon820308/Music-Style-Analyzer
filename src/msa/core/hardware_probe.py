@@ -4,11 +4,12 @@ import ctypes
 import importlib.util
 import os
 import platform
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
+from msa.core.platform_paths import resolve_binary
 
 # Keep Windows add_dll_directory handles alive for the process lifetime.
 _DLL_DIR_HANDLES: list[Any] = []
@@ -120,7 +121,7 @@ def _probe_onnx() -> tuple[list[str], str | None, list[str]]:
     return list(ort.get_available_providers()), ort.__version__, warnings
 
 
-def probe_hardware() -> dict[str, Any]:
+def probe_hardware(ffmpeg_path: str | None = None) -> dict[str, Any]:
     torch_info = _probe_torch()
     onnx_providers, onnx_version, warnings = _probe_onnx()
     cuda_ok = bool(torch_info["cuda_available"])
@@ -189,8 +190,8 @@ def probe_hardware() -> dict[str, Any]:
         "mps_available": mps_ok,
         "ram_total_gb": _total_ram_gb(),
         "cpu_count": os.cpu_count() or 1,
-        "ffmpeg_available": shutil.which("ffmpeg") is not None,
-        "ffprobe_available": shutil.which("ffprobe") is not None,
+        "ffmpeg_available": resolve_binary("ffmpeg", configured_path=ffmpeg_path) is not None,
+        "ffprobe_available": resolve_binary("ffprobe", configured_path=ffmpeg_path) is not None,
         "onnxruntime_version": onnx_version,
         "onnx_providers": onnx_providers,
         "warnings": warnings,

@@ -1,10 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Download, Moon, PanelLeft, Settings, Sun, Wrench } from "lucide-react";
 import {
+  AnalysisCancelledError,
+  ApiError,
   analyzeAudio,
+  cancelAnalyzeJob,
+  deleteReportById,
   fetchBackendStatus,
   fetchHardware,
+  fetchReportById,
+  fetchReports,
+  fetchSettings,
   overrideBpm,
+  startRuntimeBootstrap,
 } from "./api";
+import HistorySidebar from "./components/HistorySidebar";
+import SettingsModal from "./components/SettingsModal";
 import WaveformView from "./components/WaveformView";
 import type {
   AnalysisReport,
@@ -13,6 +24,8 @@ import type {
   BilingualTag,
   HardwareResponse,
   MuqMulanBilingual,
+  ReportSummary,
+  SettingsResponse,
 } from "./types";
 
 const BAND_LABELS: Array<[keyof BandEnergyRatio, string]> = [
@@ -55,6 +68,30 @@ export default function App() {
   const [dragging, setDragging] = useState(false);
 
   const [analyzing, setAnalyzing] = useState(false);
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState<boolean>(
+    () => (typeof window !== "undefined" ? window.innerWidth >= 1024 : true)
+  );
+  const [historyItems, setHistoryItems] = useState<ReportSummary[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"settings" | "models">("settings");
+  const [bootstrapTier, setBootstrapTier] = useState<"core" | "full">("core");
+  const [bootstrapMirror, setBootstrapMirror] = useState(true);
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+  const [availableProfiles, setAvailableProfiles] = useState<string[]>([
+    "fast_mvp",
+    "balanced",
+    "Qwen2.5-Omni-3B",
+    "Qwen2.5-Omni-7B",
+  ]);
+  const [qwenVariant, setQwenVariant] = useState<"Qwen2.5-Omni-7B" | "Qwen2.5-Omni-3B">(
+    "Qwen2.5-Omni-7B"
+  );
+  const profileTouchedRef = useRef(false);
+  const settingsLoadedRef = useRef(false);
   const [progress, setProgress] = useState<{
     percent: number;
     message: string;
@@ -102,12 +139,18 @@ export default function App() {
       if (cancelled) return;
       if (status) {
         setBackendStatus(status);
-        if (!status.ready && !status.error) {
-          timer = window.setTimeout(poll, 700);
-          return;
-        }
         if (status.error) {
           setHwError(status.error);
+          if (!status.needs_bootstrap && !status.bootstrapping) {
+            return;
+          }
+        }
+        if (status.needs_bootstrap && !status.bootstrapping) {
+          timer = window.setTimeout(poll, 1000);
+          return;
+        }
+        if (!status.ready) {
+          timer = window.setTimeout(poll, 700);
           return;
         }
       }
@@ -138,12 +181,60 @@ export default function App() {
     };
   }, [audioUrl]);
 
+  const refreshHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    try {
+      const items = await fetchReports(100);
+      setHistoryItems(items);
+    } catch {
+      // Keep current list on transient polling errors.
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hardware) return;
+    if (!settingsLoadedRef.current) {
+      settingsLoadedRef.current = true;
+      void fetchSettings()
+        .then((s) => {
+          if (s.available_profiles.length > 0) {
+            setAvailableProfiles(s.available_profiles);
+          }
+          if (!profileTouchedRef.current && s.effective.default_profile) {
+            setProfile(s.effective.default_profile);
+            if (
+              s.effective.default_profile === "Qwen2.5-Omni-7B" ||
+              s.effective.default_profile === "Qwen2.5-Omni-3B"
+            ) {
+              setQwenVariant(s.effective.default_profile);
+            }
+          }
+        })
+        .catch(() => {
+          // Keep default profile list when settings endpoint is unavailable.
+        });
+    }
+    void refreshHistory();
+  }, [hardware, refreshHistory]);
+
+  useEffect(() => {
+    if (!hardware) return;
+    const onFocus = () => {
+      void refreshHistory();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [hardware, refreshHistory]);
+
   const handleSelectFile = (file: File | undefined) => {
     if (!file) return;
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     setSelectedFile(file);
     setAudioUrl(URL.createObjectURL(file));
     setErrorMsg(null);
+    setNoticeMsg(null);
   };
 
   const handleAnalyze = async (forceRefresh = false, qwenOnly = false): Promise<boolean> => {
@@ -151,7 +242,10 @@ export default function App() {
     analyzeStartRef.current = Date.now();
     let hitCache = false;
     setAnalyzing(true);
+    setCancelling(false);
+    setActiveJobId(null);
     setErrorMsg(null);
+    setNoticeMsg(null);
     setStageWarnings([]);
     setDownloadProgress(null);
     setProgress({
@@ -162,6 +256,10 @@ export default function App() {
     });
     try {
       const data = await analyzeAudio(selectedFile, profile, forceRefresh, (ev) => {
+        if (ev.type === "job" && ev.job_id) {
+          setActiveJobId(ev.job_id);
+          return;
+        }
         const elapsedSec = Math.floor((Date.now() - analyzeStartRef.current) / 1000);
         if (ev.type === "download") {
           setDownloadProgress({
@@ -198,18 +296,127 @@ export default function App() {
         }
       }, qwenOnly);
       setReport(data);
+      void refreshHistory();
       return hitCache;
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      if (err instanceof AnalysisCancelledError) {
+        setNoticeMsg(err.message || "分析已取消");
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : String(err));
+      }
       setProgress(null);
       setDownloadProgress(null);
       return false;
     } finally {
       setAnalyzing(false);
+      setCancelling(false);
+      setActiveJobId(null);
     }
   };
 
-  const canQwenOnly = profile === "deep" || profile === "Qwen2.5-Omni-7B";
+  const handleCancelAnalyze = async () => {
+    if (!activeJobId || cancelling) return;
+    setCancelling(true);
+    try {
+      await cancelAnalyzeJob(activeJobId);
+    } catch (err) {
+      setCancelling(false);
+      if (!(err instanceof ApiError && err.status === 404)) {
+        setErrorMsg(err instanceof Error ? err.message : String(err));
+      }
+    }
+  };
+
+  const handleSelectHistory = async (item: ReportSummary) => {
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const loaded = await fetchReportById(item.sha256, item.profile);
+      setReport(loaded);
+      if (availableProfiles.includes(item.profile)) {
+        setProfile(item.profile);
+        if (
+          item.profile === "Qwen2.5-Omni-7B" ||
+          item.profile === "Qwen2.5-Omni-3B"
+        ) {
+          setQwenVariant(item.profile);
+        }
+      }
+      if (selectedFile && selectedFile.name !== item.filename) {
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        setSelectedFile(null);
+        setAudioUrl(null);
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        setHistoryItems((prev) =>
+          prev.filter((r) => !(r.sha256 === item.sha256 && r.profile === item.profile))
+        );
+        setNoticeMsg("该历史报告文件已不存在，已从列表移除");
+        void refreshHistory();
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : String(err));
+      }
+    }
+  };
+
+  const handleDeleteHistory = async (item: ReportSummary) => {
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      await deleteReportById(item.sha256, item.profile);
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 404)) {
+        setErrorMsg(err instanceof Error ? err.message : String(err));
+        return;
+      }
+    }
+    setHistoryItems((prev) =>
+      prev.filter((r) => !(r.sha256 === item.sha256 && r.profile === item.profile))
+    );
+    if (
+      report &&
+      report.track.sha256 === item.sha256 &&
+      report.runtime_meta.profile === item.profile
+    ) {
+      setReport(null);
+    }
+    setNoticeMsg("已删除历史报告");
+    void refreshHistory();
+  };
+
+  const handleStartBootstrap = async () => {
+    setBootstrapError(null);
+    setHwError(null);
+    try {
+      await startRuntimeBootstrap(bootstrapTier, bootstrapMirror);
+    } catch (err) {
+      setBootstrapError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleExportReport = () => {
+    if (!report) return;
+    const blob = new Blob([JSON.stringify(report, null, 2)], {
+      type: "application/json;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${report.track.filename}.${report.runtime_meta.profile}.report.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const qwenProfiles = availableProfiles.filter(
+    (p): p is "Qwen2.5-Omni-7B" | "Qwen2.5-Omni-3B" =>
+      p === "Qwen2.5-Omni-7B" || p === "Qwen2.5-Omni-3B"
+  );
+  const nonQwenProfiles = availableProfiles.filter(
+    (p) => !qwenProfiles.includes(p as "Qwen2.5-Omni-7B" | "Qwen2.5-Omni-3B")
+  );
+  const canQwenOnly =
+    profile === "Qwen2.5-Omni-3B" || profile === "Qwen2.5-Omni-7B";
 
   const handleAnalyzeClick = async () => {
     if (!selectedFile) return;
@@ -273,28 +480,67 @@ export default function App() {
   const prompt = report?.ace_music_prompt ?? null;
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <h1>Music Style Analyzer</h1>
-          <span className="brand-sub">Schema 1.0.0</span>
-        </div>
-        <div className="topbar-controls">
-          <span
-            className={`status-chip ${hwError ? "error" : hardware ? "ready" : ""}`}
-            title={hwError ?? hardware?.onnx_providers.join(", ")}
-          >
-            {hardwareLabel}
-          </span>
-          <button
-            className="btn"
-            type="button"
-            onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
-          >
-            {theme === "light" ? "黑金红" : "纯白"}
-          </button>
-        </div>
-      </header>
+    <div className="app-shell">
+      <HistorySidebar
+        open={historyOpen}
+        items={historyItems}
+        loading={historyLoading}
+        activeSha256={report?.track.sha256 ?? null}
+        activeProfile={report?.runtime_meta.profile ?? null}
+        onRefresh={() => void refreshHistory()}
+        onSelect={(item) => void handleSelectHistory(item)}
+        onDelete={handleDeleteHistory}
+        onClose={() => setHistoryOpen(false)}
+      />
+      <div className="app-main">
+        <div className="app">
+          <header className="topbar">
+            <div className="brand">
+              <button
+                className="btn btn-sm"
+                type="button"
+                onClick={() => setHistoryOpen((v) => !v)}
+                aria-label="切换历史报告面板"
+                title="切换历史报告面板"
+              >
+                <PanelLeft size={14} aria-hidden="true" />
+                历史 ({historyItems.length})
+              </button>
+              <h1>Music Style Analyzer</h1>
+              <span className="brand-sub">Schema 1.0.0</span>
+            </div>
+            <div className="topbar-controls">
+              <span
+                className={`status-chip ${hwError ? "error" : hardware ? "ready" : ""}`}
+                title={hwError ?? hardware?.onnx_providers.join(", ")}
+              >
+                {hardwareLabel}
+              </span>
+              <button
+                className="btn btn-sm"
+                type="button"
+                onClick={() => {
+                  setSettingsTab("settings");
+                  setSettingsOpen(true);
+                }}
+              >
+                <Settings size={14} aria-hidden="true" />
+                设置与模型
+              </button>
+              <button
+                className="btn btn-sm"
+                type="button"
+                onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+              >
+                {theme === "light" ? (
+                  <Moon size={14} aria-hidden="true" />
+                ) : (
+                  <Sun size={14} aria-hidden="true" />
+                )}
+                {theme === "light" ? "黑金红" : "纯白"}
+              </button>
+            </div>
+          </header>
 
       <section
         className={`upload-bar ${dragging ? "dragging" : ""}`}
@@ -329,15 +575,52 @@ export default function App() {
         <div className="upload-actions">
           <select
             className="select"
-            value={profile}
-            onChange={(e) => setProfile(e.target.value)}
+            value={canQwenOnly ? "__qwen_omni__" : profile}
+            onChange={(e) => {
+              profileTouchedRef.current = true;
+              const next = e.target.value;
+              if (next === "__qwen_omni__") {
+                const target = qwenProfiles.includes(qwenVariant)
+                  ? qwenVariant
+                  : qwenProfiles[0];
+                if (target) setProfile(target);
+              } else {
+                setProfile(next);
+              }
+            }}
             aria-label="分析配置"
           >
-            <option value="fast_mvp">fast_mvp</option>
-            <option value="balanced">balanced</option>
-            <option value="deep">deep</option>
-            <option value="Qwen2.5-Omni-7B">Qwen2.5-Omni-7B</option>
+            {nonQwenProfiles.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+            {qwenProfiles.length > 0 && (
+              <option value="__qwen_omni__">Qwen2.5-Omni</option>
+            )}
           </select>
+          {canQwenOnly && qwenProfiles.length > 0 && (
+            <select
+              className="select"
+              value={profile}
+              onChange={(e) => {
+                profileTouchedRef.current = true;
+                const next = e.target.value as
+                  | "Qwen2.5-Omni-7B"
+                  | "Qwen2.5-Omni-3B";
+                setQwenVariant(next);
+                setProfile(next);
+              }}
+              aria-label="Qwen2.5-Omni 模型版本"
+            >
+              {qwenProfiles.includes("Qwen2.5-Omni-7B") && (
+                <option value="Qwen2.5-Omni-7B">7B</option>
+              )}
+              {qwenProfiles.includes("Qwen2.5-Omni-3B") && (
+                <option value="Qwen2.5-Omni-3B">3B</option>
+              )}
+            </select>
+          )}
           <button
             className="btn"
             type="button"
@@ -360,9 +643,21 @@ export default function App() {
         <section className="progress-card" aria-live="polite">
           <div className="progress-header">
             <span className="progress-message">{progress.message}</span>
-            <span className="progress-stats">
-              {progress.percent}% · {progress.elapsedSec}s
-            </span>
+            <div className="progress-right">
+              <span className="progress-stats">
+                {progress.percent}% · {progress.elapsedSec}s
+              </span>
+              {activeJobId && (
+                <button
+                  className="btn btn-sm"
+                  type="button"
+                  disabled={cancelling}
+                  onClick={() => void handleCancelAnalyze()}
+                >
+                  {cancelling ? "正在取消..." : "取消分析"}
+                </button>
+              )}
+            </div>
           </div>
           <div
             className="progress-track"
@@ -411,6 +706,63 @@ export default function App() {
         </section>
       )}
 
+      {(backendStatus?.needs_bootstrap || backendStatus?.bootstrapping) && (
+        <section className="panel" aria-live="polite">
+          <div className="panel-head">
+            <h2 className="panel-title">
+              <Wrench size={14} aria-hidden="true" style={{ marginRight: 8, verticalAlign: "-2px" }} />
+              首次运行环境初始化
+            </h2>
+            <span className="panel-meta">
+              {backendStatus.bootstrapping ? "正在安装依赖" : "等待初始化"}
+            </span>
+          </div>
+          <p className="muted" style={{ margin: "0 0 12px" }}>
+            {backendStatus.message || "首次运行需要创建本地 Python 3.11 虚拟环境并安装分析依赖。"}
+          </p>
+          {(bootstrapError || backendStatus.error) && (
+            <div className="alert" role="alert" style={{ marginBottom: 12 }}>
+              {bootstrapError || backendStatus.error}
+            </div>
+          )}
+          <div className="upload-actions">
+            <select
+              className="select"
+              value={bootstrapTier}
+              disabled={backendStatus.bootstrapping}
+              onChange={(e) => setBootstrapTier(e.target.value as "core" | "full")}
+              aria-label="运行环境档位"
+            >
+              <option value="core">core（基础分析与 ONNX 标签）</option>
+              <option value="full">full（含节拍曲式、双语标签与分轨）</option>
+            </select>
+            <label className="muted" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <input
+                type="checkbox"
+                checked={bootstrapMirror}
+                disabled={backendStatus.bootstrapping}
+                onChange={(e) => setBootstrapMirror(e.target.checked)}
+              />
+              使用国内镜像
+            </label>
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={backendStatus.bootstrapping}
+              onClick={() => void handleStartBootstrap()}
+            >
+              {backendStatus.bootstrapping ? "初始化中..." : "初始化运行环境"}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {noticeMsg && (
+        <div className="notice-banner" role="status">
+          {noticeMsg}
+        </div>
+      )}
+
       {errorMsg && (
         <div className="alert" role="alert">
           {errorMsg}
@@ -438,6 +790,19 @@ export default function App() {
 
       {report && (
         <>
+          <div className="report-toolbar">
+            <span className="report-toolbar-title" title={report.track.filename}>
+              {report.track.filename}
+            </span>
+            <button
+              className="btn btn-sm"
+              type="button"
+              onClick={handleExportReport}
+            >
+              <Download size={13} aria-hidden="true" />
+              导出 JSON
+            </button>
+          </div>
           <div className="grid-two">
             <section className="panel">
               <div className="panel-head">
@@ -790,6 +1155,29 @@ export default function App() {
           </div>
         </div>
       )}
+      <SettingsModal
+        open={settingsOpen}
+        initialTab={settingsTab}
+        hardware={hardware}
+        onClose={() => setSettingsOpen(false)}
+        onSettingsSaved={(updated: SettingsResponse) => {
+          if (updated.available_profiles.length > 0) {
+            setAvailableProfiles(updated.available_profiles);
+          }
+          if (!profileTouchedRef.current && updated.effective.default_profile) {
+            setProfile(updated.effective.default_profile);
+            if (
+              updated.effective.default_profile === "Qwen2.5-Omni-7B" ||
+              updated.effective.default_profile === "Qwen2.5-Omni-3B"
+            ) {
+              setQwenVariant(updated.effective.default_profile);
+            }
+          }
+          void refreshHistory();
+        }}
+      />
+        </div>
+      </div>
     </div>
   );
 }

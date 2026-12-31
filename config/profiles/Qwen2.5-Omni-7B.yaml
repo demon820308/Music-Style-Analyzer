@@ -1,7 +1,7 @@
 name: Qwen2.5-Omni-7B
 description: "balanced + BS-RoFormer (vocals/instrumental) + Qwen2.5-Omni-7B (4-bit NF4 slice captioning)"
 models:
-  qwen2_5_omni_cuda: "K:/AI/llama.cpp/Models/qwen2_5_omni_7b"
+  qwen2_5_omni_cuda: "Qwen/Qwen2.5-Omni-7B"
 stages:
   dsp_metrics: true
   key_tonality: true

@@ -5,6 +5,7 @@ from __future__ import annotations
 import gc
 import json
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -26,6 +27,15 @@ from msa.core.hardware_probe import probe_hardware
 from msa.exporters.ace_music_prompt import build_ace_music_prompt
 from msa.exporters.json_export import save_report
 from msa.models.mirror_manager import configure_torch_home, download_progress_scope
+
+
+class AnalysisCancelledError(RuntimeError):
+    """Raised when an active analysis job is cancelled between stages."""
+
+
+def _check_cancelled(cancel_event: threading.Event | None) -> None:
+    if cancel_event is not None and cancel_event.is_set():
+        raise AnalysisCancelledError("分析已取消")
 
 
 def _release_device_memory() -> None:
@@ -75,7 +85,7 @@ def build_default_analyzers(config: RuntimeConfig, profile: ProfileConfig) -> li
     if stages.get("separator_roformer"):
         analyzers.append(
             RoformerSeparatorAnalyzer(
-                model_dir=config.models.roformer_model_dir,
+                model_dir=str(config.resolved_roformer_dir),
                 model_name=config.models.roformer_model_name,
             )
         )
@@ -85,6 +95,7 @@ def build_default_analyzers(config: RuntimeConfig, profile: ProfileConfig) -> li
                 repo_id=profile.models.get("qwen2_5_omni_cuda") or config.models.qwen2_5_omni_cuda,
                 max_slices=config.windowing.llm_max_slices,
                 slice_max_sec=config.windowing.llm_slice_max_sec,
+                mirror_cfg=config.mirror,
             )
         )
     return analyzers
@@ -102,6 +113,7 @@ class StageRunner:
         analyzers: list[AnalyzerProtocol] | None = None,
         hw: dict[str, Any] | None = None,
         on_progress: Callable[[dict[str, Any]], None] | None = None,
+        cancel_event: threading.Event | None = None,
     ) -> AnalysisReport:
         t0 = time.perf_counter()
         hw_info = hw or probe_hardware()
@@ -125,6 +137,7 @@ class StageRunner:
                     pass
 
         for idx, analyzer in enumerate(stage_list):
+            _check_cancelled(cancel_event)
             stage_name = analyzer.name
             dev = str((device_map.get(stage_name) or {}).get("device") or "cpu")
             stage_t0 = time.perf_counter()
@@ -177,6 +190,7 @@ class StageRunner:
                     }
                 )
 
+        _check_cancelled(cancel_event)
         rhythm_and_key = fuse_rhythm_and_key(ctx.results.get("rhythm_beat"), ctx.results.get("key_tonality"))
         loudness = fuse_loudness(ctx.results.get("dsp_metrics"))
         structure = fuse_structure(ctx.results.get("structure_allin1"), ctx.results.get("tagger_discogs_onnx"))
@@ -222,8 +236,10 @@ class StageRunner:
         captioner: AnalyzerProtocol | None = None,
         hw: dict[str, Any] | None = None,
         on_progress: Callable[[dict[str, Any]], None] | None = None,
+        cancel_event: threading.Event | None = None,
     ) -> AnalysisReport:
         """Re-run only captioner_llm and rebuild ace_music_prompt on an existing report."""
+        _check_cancelled(cancel_event)
         t0 = time.perf_counter()
         hw_info = hw or probe_hardware()
         configure_torch_home(self.config.resolved_data_dir)
@@ -234,6 +250,7 @@ class StageRunner:
             repo_id=self.profile.models.get("qwen2_5_omni_cuda") or self.config.models.qwen2_5_omni_cuda,
             max_slices=self.config.windowing.llm_max_slices,
             slice_max_sec=self.config.windowing.llm_slice_max_sec,
+            mirror_cfg=self.config.mirror,
         )
         dev = str(((hw_info.get("modules") or {}).get("captioner_llm") or {}).get("device") or "cpu")
         ctx = AnalysisContext(
@@ -282,6 +299,7 @@ class StageRunner:
                 }
             )
 
+        _check_cancelled(cancel_event)
         updated = existing.model_copy(deep=True)
         updated.llm_caption = new_caption
         updated.engine_errors = errors

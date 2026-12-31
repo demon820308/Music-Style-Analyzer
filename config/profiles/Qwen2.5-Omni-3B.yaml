@@ -1,5 +1,7 @@
-name: deep
+name: Qwen2.5-Omni-3B
 description: "balanced + BS-RoFormer (vocals/instrumental) + Qwen2.5-Omni-3B (slice captioning)"
+models:
+  qwen2_5_omni_cuda: "Qwen/Qwen2.5-Omni-3B"
 stages:
   dsp_metrics: true
   key_tonality: true

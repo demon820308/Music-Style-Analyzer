@@ -13,7 +13,8 @@ import numpy as np
 
 from msa.analyzers.base import AnalysisContext, AnalyzerResult
 from msa.core.audio_io import AudioBundle
-from msa.models.mirror_manager import hf_official_endpoint
+from msa.core.config import MirrorConfig
+from msa.models.mirror_manager import ensure_hf_or_ms_repo
 
 _TARGET_SR = 16000
 _PREFERRED_LABELS = ("chorus", "verse", "bridge", "intro", "outro")
@@ -192,32 +193,37 @@ def _sanitize_ace_caption_en(text: str) -> str:
 class QwenOmniCaptioner:
     name = "captioner_llm"
 
-    def __init__(self, repo_id: str, *, max_slices: int = 3, slice_max_sec: float = 30.0) -> None:
+    def __init__(
+        self,
+        repo_id: str,
+        *,
+        max_slices: int = 3,
+        slice_max_sec: float = 30.0,
+        mirror_cfg: MirrorConfig | None = None,
+    ) -> None:
         self.repo_id = repo_id
         self.max_slices = max_slices
         self.slice_max_sec = slice_max_sec
+        self.mirror_cfg = mirror_cfg
         self._model: Any = None
         self._processor: Any = None
         self._device = "cpu"
 
     def load(self, device: str, model_dir: Path) -> None:
-        del model_dir
         import torch
         from transformers import BitsAndBytesConfig, Qwen2_5OmniProcessor, Qwen2_5OmniThinkerForConditionalGeneration
 
         self._device = device
-        local_dir = Path(self.repo_id)
+        local_dir = Path(self.repo_id).expanduser()
         if local_dir.is_dir():
-            self._processor = Qwen2_5OmniProcessor.from_pretrained(str(local_dir), local_files_only=True)
-            load_target = str(local_dir)
-            load_kwargs: dict[str, Any] = {"local_files_only": True}
-            ctx: Any = contextlib.nullcontext()
+            target_dir = local_dir
         else:
-            with hf_official_endpoint():
-                self._processor = Qwen2_5OmniProcessor.from_pretrained(self.repo_id)
-            load_target = self.repo_id
-            load_kwargs = {}
-            ctx = hf_official_endpoint()
+            target_dir = model_dir / "qwen_omni" / Path(self.repo_id).name
+            ensure_hf_or_ms_repo(self.repo_id, target_dir, mirror_cfg=self.mirror_cfg)
+
+        load_target = str(target_dir)
+        load_kwargs: dict[str, Any] = {"local_files_only": True}
+        self._processor = Qwen2_5OmniProcessor.from_pretrained(load_target, local_files_only=True)
 
         if device == "cuda" and torch.cuda.is_available():
             compute_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
@@ -229,23 +235,21 @@ class QwenOmniCaptioner:
                 # Keep audio encoder and output head unquantized to avoid 7B logit collapse.
                 llm_int8_skip_modules=["audio_tower", "lm_head"],
             )
-            with ctx:
-                self._model = Qwen2_5OmniThinkerForConditionalGeneration.from_pretrained(
-                    load_target,
-                    quantization_config=bnb_cfg,
-                    torch_dtype=compute_dtype,
-                    device_map={"": 0},
-                    low_cpu_mem_usage=True,
-                    **load_kwargs,
-                ).eval()
+            self._model = Qwen2_5OmniThinkerForConditionalGeneration.from_pretrained(
+                load_target,
+                quantization_config=bnb_cfg,
+                torch_dtype=compute_dtype,
+                device_map={"": 0},
+                low_cpu_mem_usage=True,
+                **load_kwargs,
+            ).eval()
         else:
-            with ctx:
-                self._model = Qwen2_5OmniThinkerForConditionalGeneration.from_pretrained(
-                    load_target,
-                    torch_dtype=torch.float32,
-                    low_cpu_mem_usage=True,
-                    **load_kwargs,
-                ).eval()
+            self._model = Qwen2_5OmniThinkerForConditionalGeneration.from_pretrained(
+                load_target,
+                torch_dtype=torch.float32,
+                low_cpu_mem_usage=True,
+                **load_kwargs,
+            ).eval()
 
     def _generate_text(
         self,

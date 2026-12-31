@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -14,6 +13,9 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 import soxr
+
+from msa.core.config import load_runtime_config
+from msa.core.platform_paths import resolve_binary
 
 
 def compute_sha256(path: Path, chunk_size: int = 1024 * 1024) -> str:
@@ -34,9 +36,20 @@ def _sanitize_bpm(val: float) -> float | None:
     return round(float(val), 2)
 
 
-def probe_audio_metadata(audio_path: Path) -> dict[str, Any]:
+def _resolve_tool(name: str, configured_path: str | None = None) -> str | None:
+    cfg_path = configured_path
+    if cfg_path is None:
+        try:
+            cfg_path = load_runtime_config().paths.ffmpeg_path
+        except Exception:
+            cfg_path = ""
+    found = resolve_binary(name, configured_path=cfg_path)  # type: ignore[arg-type]
+    return str(found) if found is not None else None
+
+
+def probe_audio_metadata(audio_path: Path, *, ffprobe_path: str | None = None) -> dict[str, Any]:
     """Extract container/stream info and embedded tags via ffprobe (adapted from ACE-Music llm_assistant.py)."""
-    ffprobe = shutil.which("ffprobe")
+    ffprobe = _resolve_tool("ffprobe", ffprobe_path)
     if not ffprobe or not audio_path.is_file():
         return {}
     try:
@@ -94,9 +107,11 @@ def probe_audio_metadata(audio_path: Path) -> dict[str, Any]:
         return {}
 
 
-def _decode_via_ffmpeg_f32(path: Path, sample_rate: int, channels: int) -> np.ndarray:
+def _decode_via_ffmpeg_f32(
+    path: Path, sample_rate: int, channels: int, *, ffmpeg_path: str | None = None
+) -> np.ndarray:
     """Decode audio to float32 PCM preserving native sample rate and channel count."""
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = _resolve_tool("ffmpeg", ffmpeg_path)
     if not ffmpeg:
         raise RuntimeError(f"无法解码音频且未找到 ffmpeg: {path.name}")
     cmd = [

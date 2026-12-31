@@ -10,9 +10,9 @@ from typing import Any
 import yaml
 
 from msa.api.schemas import AceMusicPrompt, LoudnessAndDynamics, RhythmAndKey, TagsInfo
-from msa.core.config import PROJECT_ROOT
+from msa.core.platform_paths import resolve_resources_root
 
-_DEFAULT_MAPPING_PATH = PROJECT_ROOT / "taxonomies" / "ace_music_mapping.yaml"
+_DEFAULT_MAPPING_PATH = resolve_resources_root() / "taxonomies" / "ace_music_mapping.yaml"
 
 
 @lru_cache(maxsize=4)

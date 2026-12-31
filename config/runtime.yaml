@@ -1,5 +1,6 @@
 paths:
-  data_dir: "./data"                 # 可被环境变量 MSA_DATA_DIR 覆盖
+  data_dir: ""                       # 空字符串 = 开发仓 ./data 或系统用户数据目录；可被 user_settings.json / MSA_DATA_DIR 覆盖
+  ffmpeg_path: ""                    # 空字符串 = 优先环境变量 / 内置 bin/ / 系统 PATH
 
 mirror:
   order: ["modelscope", "huggingface"]
@@ -29,6 +30,6 @@ models:
   beat_this: "final0"
   qwen2_audio_cuda: "Qwen/Qwen2-Audio-7B-Instruct"
   qwen2_audio_mlx: "mlx-community/Qwen2-Audio-7B-Instruct-4bit"
-  qwen2_5_omni_cuda: "K:/AI/llama.cpp/Models/qwen2_5_omni_3b"
-  roformer_model_dir: "F:/YoYo-RVC-Cover/models/separator"
+  qwen2_5_omni_cuda: "Qwen/Qwen2.5-Omni-3B"
+  roformer_model_dir: ""             # 空字符串 = <data_dir>/models/separator
   roformer_model_name: "model_bs_roformer_ep_317_sdr_12.9755.ckpt"
